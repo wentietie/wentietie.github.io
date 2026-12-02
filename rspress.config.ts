@@ -32,6 +32,8 @@ export default defineConfig({
         link: '/ai/llm/llm-study/part1',
         activeMatch: '^(?:/ai/|/ai/)',
         items: [
+          { text: 'AI Agent Handbook', link: '/ai/agent-handbook/', activeMatch: '^/ai/agent-handbook/' },
+          { text: 'AI Native 研发范式实践手册', link: '/ai/native-handbook/', activeMatch: '^/ai/native-handbook/' },
           { text: '大模型入门', link: '/ai/llm/llm-study/part1', activeMatch: '^(?:/ai/llm/llm-study/part1|/ai/llm/llm-study/part1)(\\.html)?$' },
           { text: 'chatGLM 实践', link: '/ai/llm/chatglm/part1', activeMatch: '^(?:/ai/llm/chatglm/part1|/ai/llm/chatglm/part1)(\\.html)?$' },
           { text: 'Harness Engineering', link: '/ai/llm/harness/harness-engineering-deep-dive', activeMatch: '^(?:/ai/llm/harness/|/ai/llm/harness/)' },
