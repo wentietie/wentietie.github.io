@@ -122,6 +122,23 @@ export default defineConfig({
 
     // 左侧导航：范围 = 顶部导航下拉中选中的菜单（路径前缀最长匹配）
     sidebar: {
+      '/ai/agent-handbook/': [
+        {
+          text: 'AI Agent Handbook',
+          items: [
+            { text: '全书目录', link: '/ai/agent-handbook/' }
+          ]
+        }
+      ],
+      '/ai/native-handbook/': [
+        {
+          text: 'AI Native 研发范式实践手册',
+          items: [
+            { text: '阅读索引', link: '/ai/native-handbook/' },
+            { text: '在原站阅读全文', link: 'https://kejun.github.io/ai-native-dev-handbook/' }
+          ]
+        }
+      ],
       '/ai/llm/llm-study/part1': [
         {
           text: '大模型入门',
