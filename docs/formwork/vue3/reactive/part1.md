@@ -270,6 +270,6 @@ console.log(stateAsRefs.foo.value) // 2
 stateAsRefs.foo.value++
 console.log(state.foo) // 3
 ```
-2. [计算属性](./part2.md)
-3. 使用[watch](./part9.md)进行数据监听
+2. [计算属性](/formwork/vue3/reactive/part2)
+3. 使用[watch](/formwork/vue3/reactive/part9)进行数据监听
 

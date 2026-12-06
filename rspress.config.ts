@@ -188,7 +188,9 @@ export default defineConfig({
   // Rspress 2.1 起默认生成 sitemap.xml，且 loc 必须是绝对地址；不配置就会输出相对路径（搜索引擎会忽略）。
   siteOrigin: 'https://wentietie.github.io',
   markdown: {
-    checkDeadLinks: { excludes: [] },
+    // 死链与锚点校验在 2.1 起默认开启；这里显式写出（原来写的 checkDeadLinks 不是有效键、不生效），
+    // 将来要豁免某些链接时在 link 下加 checkDeadLinks.excludes / checkAnchors.excludes。
+    link: { checkDeadLinks: true, checkAnchors: true },
     // 公式：$...$ 行内公式、$$...$$ 块级公式，统一交给 KaTeX 渲染；
     // restoreMathOutsideScope 把手册之外的公式还原成普通文本，避免误伤其它目录。
     remarkPlugins: [remarkMath, restoreMathOutsideScope],
