@@ -1,6 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import * as path from 'node:path';
 import { defineConfig } from '@rspress/core';
+import rehypeKatex from 'rehype-katex';
+import remarkMath from 'remark-math';
 
 /**
  * Rspress 对「带下拉菜单（items）的导航项」不会渲染激活态，
@@ -11,8 +13,16 @@ const navActiveStyle = {
   globalStyles: path.join(__dirname, 'styles/nav-active.css'),
 };
 
+/** AI Agent Handbook 正文的附加样式（表格容器、mermaid 图表等） */
+const handbookStyle = {
+  name: 'handbook-style',
+  globalStyles: path.join(__dirname, 'styles/handbook.css'),
+};
+
 type HandbookItem = { text: string; link: string };
 type HandbookGroup = { text: string; collapsed: true; items: Array<HandbookItem | HandbookGroup> };
+
+const HANDBOOK_PREFIX = '/ai/agent-handbook/';
 
 // Reuse the printed catalogue so the sidebar and reading order stay in sync.
 function getHandbookSidebar() {
@@ -23,44 +33,120 @@ function getHandbookSidebar() {
   const groups = new Map<string, HandbookGroup>();
   let heading = '';
 
+  const entries: Array<{ text: string; link: string; rel: string; heading: string }> = [];
   for (const line of catalogue.split(/\r?\n/)) {
     if (line.startsWith('## ')) heading = line.slice(3);
-    const match = line.match(/^- <a href="(\/agent-handbook\/[^"<>]+\.html)">([^<>]+)<\/a>$/);
+    const match = line.match(/^- \[([^\]]+)\]\((\/ai\/agent-handbook\/[^)]+)\)$/);
     if (!match) continue;
-    const [, link, text] = match;
-    const parentPath = path.posix.dirname(link);
-    const group = groups.get(parentPath);
-    const entry = { text, link };
+    const [, text, link] = match;
+    entries.push({ text, link, rel: link.slice(HANDBOOK_PREFIX.length), heading });
+  }
 
-    if (!group && link.endsWith('/index.html')) {
-      const parent = groups.get(path.posix.dirname(parentPath));
-      const section: HandbookGroup = { text: heading, collapsed: true, items: [entry] };
-      groups.set(parentPath, section);
+  // 目录中出现过的父目录，用于判断某个章节页是否还有子页面
+  const withChildren = new Set(entries.map((entry) => path.posix.dirname(entry.rel)));
+
+  for (const entry of entries) {
+    const { text, link, rel } = entry;
+    const isIndex = rel.endsWith('/');
+    const dir = isIndex ? rel.replace(/\/$/, '') : path.posix.dirname(rel);
+    const parentDir = path.posix.dirname(dir);
+
+    if (isIndex) {
+      // 篇章导读页：作为一个可折叠分组，并作为该目录下所有章节的父级
+      const section: HandbookGroup = { text: entry.heading, collapsed: true, items: [{ text, link }] };
+      groups.set(dir, section);
+      const parent = groups.get(parentDir);
       (parent?.items ?? items).push(section);
-    } else if (group && /\/chapter-\d+\.html$/.test(link) && catalogue.includes(`href="${link.slice(0, -5)}/`)) {
-      const chapter: HandbookGroup = { text, collapsed: true, items: [{ text: '章节首页', link }] };
-      groups.set(link.slice(0, -5), chapter);
-      group.items.push(chapter);
-    } else {
-      (group?.items ?? items).push(entry);
+      continue;
     }
+
+    const group = groups.get(dir);
+    if (group && /^chapter-\d+$/.test(path.posix.basename(rel)) && withChildren.has(rel)) {
+      // 章节首页 + 子页面：折叠成分组
+      const chapter: HandbookGroup = { text, collapsed: true, items: [{ text: '章节首页', link }] };
+      groups.set(rel, chapter);
+      group.items.push(chapter);
+      continue;
+    }
+
+    (group?.items ?? items).push({ text, link });
   }
 
   return items;
 }
+
+/** 把 docs 下的 md 文件路径转换成 Rspress 路由路径 */
+function toRoutePath(file: string): string {
+  const relative = path
+    .relative(path.join(__dirname, 'docs'), file)
+    .split(path.sep)
+    .join('/')
+    .replace(/\.md$/i, '');
+  if (relative === 'index') return '/';
+  return '/' + (relative.endsWith('/index') ? relative.slice(0, -'index'.length) : relative);
+}
+
+/** 粗略判断文档里是否含有数学公式（行内 $...$ 或块级 $$...$$） */
+function hasMath(content: string): boolean {
+  if (/\$\$[^$]/.test(content)) return true;
+  return /(?<!\\)\$(?!\s)[^$\n]*?(?<!\\)\$/.test(content);
+}
+
+/** 含有数学公式的页面需要 KaTeX 样式，只在这些页面按需注入 */
+function getMathRoutes(): Set<string> {
+  const routes = new Set<string>();
+  const walk = (dir: string) => {
+    let dirEntries: import('node:fs').Dirent[];
+    try {
+      dirEntries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const dirEntry of dirEntries) {
+      const full = path.join(dir, dirEntry.name);
+      if (dirEntry.isDirectory()) {
+        if (dirEntry.name === 'public' || dirEntry.name === 'node_modules') continue;
+        walk(full);
+        continue;
+      }
+      if (!dirEntry.name.endsWith('.md')) continue;
+      if (!hasMath(readFileSync(full, 'utf8'))) continue;
+      routes.add(toRoutePath(full));
+    }
+  };
+  walk(path.join(__dirname, 'docs'));
+  return routes;
+}
+
+const mathRoutes = getMathRoutes();
 
 export default defineConfig({
   root: path.join(__dirname, 'docs'),
   title: 'wenatie',
   markdown: {
     checkDeadLinks: { excludes: [] },
+    // 公式：$...$ 行内公式、$$...$$ 块级公式，统一交给 KaTeX 渲染
+    remarkPlugins: [remarkMath],
+    rehypePlugins: [rehypeKatex],
+    shiki: {
+      // 块级公式会被 remark-math 标记成 language-math，交给 rehype-katex 处理，
+      // 这里跳过 Shiki 无法识别的语言，避免构建中断。
+      onError: (error) => {
+        console.warn('[shiki] 跳过无法高亮的代码块：', error.message);
+      },
+    },
   },
+  head: [
+    // mermaid 图表：Rspress 的 .md 不支持组件，改由客户端脚本渲染
+    '<script type="module" src="/agent-handbook/mermaid-render.js"></script>',
+    (route) => (mathRoutes.has(route.routePath) ? '<link rel="stylesheet" href="/katex/katex.min.css" />' : ''),
+  ],
   icon: '/rspress-icon.png',
   logo: {
     light: '/rspress-light-logo.png',
     dark: '/rspress-dark-logo.png',
   },
-  plugins: [navActiveStyle],
+  plugins: [navActiveStyle, handbookStyle],
   themeConfig: {
     outlineTitle: '本页目录',
 

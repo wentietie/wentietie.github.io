@@ -1,0 +1,9 @@
+/* AI Agent Handbook 正文中抽出的表格样式（源自主册 <style> 块） */
+.superagent-table { overflow-x: auto; margin: 20px 0; }
+.superagent-table table { display: table; width: 100%; min-width: 680px; margin: 0; }
+.superagent-table th, .superagent-table td { min-width: 110px; }
+
+.hiroute-practice-table { overflow-x: auto; margin: 20px 0; }
+.hiroute-practice-table table { display: table; width: 100%; min-width: 680px; margin: 0; }
+.hiroute-practice-table th, .hiroute-practice-table td { min-width: 110px; }
+
