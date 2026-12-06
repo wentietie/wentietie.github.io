@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { defineConfig } from '@rspress/core';
 
@@ -9,6 +10,44 @@ const navActiveStyle = {
   name: 'nav-active-style',
   globalStyles: path.join(__dirname, 'styles/nav-active.css'),
 };
+
+type HandbookItem = { text: string; link: string };
+type HandbookGroup = { text: string; collapsed: true; items: Array<HandbookItem | HandbookGroup> };
+
+// Reuse the printed catalogue so the sidebar and reading order stay in sync.
+function getHandbookSidebar() {
+  const catalogue = readFileSync(path.join(__dirname, 'docs/ai/agent-handbook/index.md'), 'utf8');
+  const items: Array<HandbookItem | HandbookGroup> = [
+    { text: '全书目录', link: '/ai/agent-handbook/' }
+  ];
+  const groups = new Map<string, HandbookGroup>();
+  let heading = '';
+
+  for (const line of catalogue.split(/\r?\n/)) {
+    if (line.startsWith('## ')) heading = line.slice(3);
+    const match = line.match(/^- <a href="(\/agent-handbook\/[^"<>]+\.html)">([^<>]+)<\/a>$/);
+    if (!match) continue;
+    const [, link, text] = match;
+    const parentPath = path.posix.dirname(link);
+    const group = groups.get(parentPath);
+    const entry = { text, link };
+
+    if (!group && link.endsWith('/index.html')) {
+      const parent = groups.get(path.posix.dirname(parentPath));
+      const section: HandbookGroup = { text: heading, collapsed: true, items: [entry] };
+      groups.set(parentPath, section);
+      (parent?.items ?? items).push(section);
+    } else if (group && /\/chapter-\d+\.html$/.test(link) && catalogue.includes(`href="${link.slice(0, -5)}/`)) {
+      const chapter: HandbookGroup = { text, collapsed: true, items: [{ text: '章节首页', link }] };
+      groups.set(link.slice(0, -5), chapter);
+      group.items.push(chapter);
+    } else {
+      (group?.items ?? items).push(entry);
+    }
+  }
+
+  return items;
+}
 
 export default defineConfig({
   root: path.join(__dirname, 'docs'),
@@ -125,9 +164,7 @@ export default defineConfig({
       '/ai/agent-handbook/': [
         {
           text: 'AI Agent Handbook',
-          items: [
-            { text: '全书目录', link: '/ai/agent-handbook/' }
-          ]
+          items: getHandbookSidebar()
         }
       ],
       '/ai/native-handbook/': [
@@ -135,6 +172,10 @@ export default defineConfig({
           text: 'AI Native 研发范式实践手册',
           items: [
             { text: '阅读索引', link: '/ai/native-handbook/' },
+            { text: '研发范式实践案例', link: 'https://kejun.github.io/ai-native-dev-handbook/#s1' },
+            { text: '实践中的挑战', link: 'https://kejun.github.io/ai-native-dev-handbook/#s2' },
+            { text: '企业级 AI 研发基础设施', link: 'https://kejun.github.io/ai-native-dev-handbook/#s3' },
+            { text: '总结', link: 'https://kejun.github.io/ai-native-dev-handbook/#s4' },
             { text: '在原站阅读全文', link: 'https://kejun.github.io/ai-native-dev-handbook/' }
           ]
         }
