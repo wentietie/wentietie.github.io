@@ -185,6 +185,8 @@ const mathRoutes = getMathRoutes();
 export default defineConfig({
   root: path.join(__dirname, 'docs'),
   title: 'wenatie',
+  // Rspress 2.1 起默认生成 sitemap.xml，且 loc 必须是绝对地址；不配置就会输出相对路径（搜索引擎会忽略）。
+  siteOrigin: 'https://wentietie.github.io',
   markdown: {
     checkDeadLinks: { excludes: [] },
     // 公式：$...$ 行内公式、$$...$$ 块级公式，统一交给 KaTeX 渲染；

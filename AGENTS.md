@@ -9,7 +9,7 @@ A personal documentation site built with Rspress (Vite-based documentation frame
 
 | File | Description |
 |------|-------------|
-| `package.json` | Project dependencies - Rspress 2.0.8 + remark-math / rehype-katex / katex / mermaid |
+| `package.json` | Project dependencies - Rspress 2.1.6 + remark-math / rehype-katex / katex / mermaid |
 | `rspress.config.ts` | Rspress configuration defining site navigation, sidebar structure, math/mermaid plugin setup |
 | `tsconfig.json` | TypeScript configuration |
 | `README.md` | Project readme |
@@ -31,7 +31,7 @@ A personal documentation site built with Rspress (Vite-based documentation frame
 
 ### Working In This Directory
 
-- **Framework**: Rspress v2.0.8 - Vite-based static site generator for documentation
+- **Framework**: Rspress v2.1.6 - Vite-based static site generator for documentation
 - **Content root**: All docs are in `/docs/` directory (configured as `root` in rspress.config.ts)
 - **Commands**: `npm run dev` (dev server), `npm run build` (production build), `npm run preview` (preview build), `npm run vendor:mermaid` (refresh vendored mermaid bundle)
 - **Language**: Documentation is written in Simplified Chinese (中文)
@@ -46,8 +46,8 @@ A personal documentation site built with Rspress (Vite-based documentation frame
 ## Dependencies
 
 ### External
-- Rspress 2.0.x - Documentation framework
-- React 18.x - UI framework (for src/components)
+- Rspress 2.1.x - Documentation framework
+- React 19.x - UI framework (for src/components)
 - TypeScript 5.x - Type safety
 - remark-math + rehype-katex + katex - Math formula rendering
 - mermaid - Client-side diagram rendering (vendored into `docs/public/agent-handbook/vendor/`)
