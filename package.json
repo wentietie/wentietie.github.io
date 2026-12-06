@@ -10,7 +10,7 @@
     "vendor:mermaid": "node scripts/copy-mermaid.mjs"
   },
   "dependencies": {
-    "@rspress/core": "^2.0.7",
+    "@rspress/core": "^2.0.8",
     "katex": "^0.19.1",
     "mermaid": "^12.4.1",
     "rehype-katex": "^7.0.1",

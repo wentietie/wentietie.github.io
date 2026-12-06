@@ -80,9 +80,11 @@ A personal documentation site built with Rspress (Vite-based documentation frame
 ### 4. 数学公式与 mermaid
 
 - 数学公式依赖 `remark-math` + `rehype-katex`（`rspress.config.ts` 的 `markdown.remarkPlugins` / `markdown.rehypePlugins`）。
-- KaTeX 样式通过**顶层 `config.head` 的函数形式**按路由注入（`route.routePath` 命中含公式的页面才注入），避免全站加载字体。
+- **公式只在 AI Agent Handbook 正文启用**（`MATH_SCOPE`）。`remark-math` 是解析期扩展、对全站生效，配置里的 `restoreMathOutsideScope()` 会把范围之外的公式节点还原成普通文本——其它目录（`tang/`、`JavaScript/` 等）里作为示例出现的 `$` 记号因此保持原样，**不要删掉这个插件**。
+- KaTeX 样式通过**顶层 `config.head` 的函数形式**按路由注入（只给 `getMathRoutes()` 判定含公式的手册页注入），避免全站加载字体。
 - shiki 会把块级公式当成 `language-math` 报错，**必须**配置 `markdown.shiki.onError` 跳过。
 - mermaid 图用 ```mermaid 代码围栏 + `docs/public/agent-handbook/mermaid-render.js` 客户端渲染；**不要**引入会把 mermaid 打进共享 chunk 的 Rspress 插件（如 `rspress-plugin-mermaid`）。mermaid 产物由 `npm run vendor:mermaid` 生成到 `docs/public/agent-handbook/vendor/`。
+- 公式源码里的下标要写成 `_`（不要写 `\_`，KaTeX 会当成字面下划线），行内公式里不要用 `\[` / `\]`。
 
 ### 5. 侧栏
 

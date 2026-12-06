@@ -31,6 +31,7 @@ function getHandbookSidebar() {
     { text: '全书目录', link: '/ai/agent-handbook/' }
   ];
   const groups = new Map<string, HandbookGroup>();
+  const headingGroups = new Map<string, HandbookGroup>();
   let heading = '';
 
   const entries: Array<{ text: string; link: string; rel: string; heading: string }> = [];
@@ -69,7 +70,19 @@ function getHandbookSidebar() {
       continue;
     }
 
-    (group?.items ?? items).push({ text, link });
+    if (group) {
+      group.items.push({ text, link });
+      continue;
+    }
+
+    // 没有导读页的章节（例如「序言与调研」）：按目录标题归到一个分组里
+    let headingGroup = headingGroups.get(entry.heading);
+    if (!headingGroup) {
+      headingGroup = { text: entry.heading, collapsed: true, items: [] };
+      headingGroups.set(entry.heading, headingGroup);
+      items.push(headingGroup);
+    }
+    headingGroup.items.push({ text, link });
   }
 
   return items;
@@ -86,10 +99,58 @@ function toRoutePath(file: string): string {
   return '/' + (relative.endsWith('/index') ? relative.slice(0, -'index'.length) : relative);
 }
 
-/** 粗略判断文档里是否含有数学公式（行内 $...$ 或块级 $$...$$） */
+/** 只有 AI Agent Handbook 正文启用数学公式，避免其他页面的 $ 记号被误判成公式 */
+const MATH_SCOPE = /[\\/]docs[\\/]ai[\\/]agent-handbook[\\/]/;
+
+/**
+ * remark-math 是解析期扩展，会对全站生效。
+ * 这里在解析后把「手册范围之外」的公式节点还原成普通文本，
+ * 让 tang/、JavaScript/ 等目录里作为示例出现的 $ 记号保持原样。
+ */
+function restoreMathOutsideScope() {
+  const restore = (node: any, isBlock: boolean) => {
+    if (!isBlock) {
+      return { type: 'text', value: `$${node.value}$` };
+    }
+    return {
+      type: 'paragraph',
+      children: [{ type: 'text', value: `$$${node.value}$$` }],
+    };
+  };
+
+  const walk = (node: any): void => {
+    if (!node || typeof node !== 'object') return;
+    const children = node.children;
+    if (!Array.isArray(children)) return;
+    for (let i = 0; i < children.length; i += 1) {
+      const child = children[i];
+      if (!child || typeof child !== 'object') continue;
+      if (child.type === 'inlineMath') {
+        children[i] = restore(child, false);
+        continue;
+      }
+      if (child.type === 'math') {
+        children[i] = restore(child, true);
+        continue;
+      }
+      walk(child);
+    }
+  };
+
+  return (tree: any, file: any) => {
+    if (file?.path && MATH_SCOPE.test(file.path)) return;
+    walk(tree);
+  };
+}
+
+/** 粗略判断文档里是否含有数学公式（去掉代码块后仍存在成对的 $...$ 或 $$...$$） */
 function hasMath(content: string): boolean {
-  if (/\$\$[^$]/.test(content)) return true;
-  return /(?<!\\)\$(?!\s)[^$\n]*?(?<!\\)\$/.test(content);
+  const text = content
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/`[^`\n]*`/g, '')
+    .replace(/\\\$/g, '');
+  if (/\$\$[\s\S]+?\$\$/.test(text)) return true;
+  return /(?<![\\$])\$(?!\s)((?:[^$\n\\]|\\.)+?)(?<![\\$])\$/.test(text);
 }
 
 /** 含有数学公式的页面需要 KaTeX 样式，只在这些页面按需注入 */
@@ -110,6 +171,7 @@ function getMathRoutes(): Set<string> {
         continue;
       }
       if (!dirEntry.name.endsWith('.md')) continue;
+      if (!MATH_SCOPE.test(full)) continue;
       if (!hasMath(readFileSync(full, 'utf8'))) continue;
       routes.add(toRoutePath(full));
     }
@@ -125,8 +187,9 @@ export default defineConfig({
   title: 'wenatie',
   markdown: {
     checkDeadLinks: { excludes: [] },
-    // 公式：$...$ 行内公式、$$...$$ 块级公式，统一交给 KaTeX 渲染
-    remarkPlugins: [remarkMath],
+    // 公式：$...$ 行内公式、$$...$$ 块级公式，统一交给 KaTeX 渲染；
+    // restoreMathOutsideScope 把手册之外的公式还原成普通文本，避免误伤其它目录。
+    remarkPlugins: [remarkMath, restoreMathOutsideScope],
     rehypePlugins: [rehypeKatex],
     shiki: {
       // 块级公式会被 remark-math 标记成 language-math，交给 rehype-katex 处理，

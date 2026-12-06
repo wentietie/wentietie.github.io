@@ -92,10 +92,8 @@ Agent 输出的是结构化协议数据，而不是可执行的 HTML / JavaScrip
 
 在流式场景下，校验粒度是**按消息、按节点**进行的：渲染器逐条消费增量消息，边校验边渲染， 未通过校验的节点降级或跳过，而不是等整屏数据齐备后才开始渲染。
 
-:::
-🌰 **Json Render Case**
+::: tip 🌰 Json Render Case
 
-:::
 Spec
 
 ```mysql
@@ -258,12 +256,13 @@ Spec
   }
 }
 ```
+
 :::
-:::
-渲染效果
+
+::: tip 渲染效果
 
 ![image.png](/agent-handbook/images/ea9fa852b945d6742426.png)
-:::
+
 :::
 
 ## 四、运行机制与数据流

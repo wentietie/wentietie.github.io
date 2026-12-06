@@ -12,6 +12,7 @@
 - 【重要】站内链接写绝对路径（`/ai/agent-handbook/xxx`）；`checkDeadLinks` 会在构建期把指向不存在路由的链接判为死链并**中断构建**。上游的 `[标题](<./x.md>)` 尖括号写法必须改写。
 - 【重要】图片用绝对路径（`/agent-handbook/images/xxx.png`），实体放 `docs/public/` 下。
 - 【重要】`:::` 容器必须带类型（tip/note/warning/caution/danger/info/details），裸 `:::` 会变成正文文字。
+- 【重要】数学公式**只在 AI Agent Handbook 正文启用**（`rspress.config.ts` 的 `MATH_SCOPE` + `restoreMathOutsideScope()`）；其它目录里的 `$` 记号属于示例文本，不要被公式插件改写。
 - 【重要】新增依赖或改配置后必须 `npm run build` 通过再提交；构建失败信息里的 `Dead link found` 优先排查链接。
 
 # 侧栏约束

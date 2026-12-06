@@ -585,13 +585,13 @@ AgentDistill 的实验表明，蒸馏 Thought—Action—Observation 轨迹可�
 
 在线策略蒸馏（On-policy Distillation，OPD）针对这一分布偏移，让当前学生先在环境中生成行为，再由教师对学生实际到达的状态提供监督。与离线 SFT 相比，OPD 的状态来自学生；与在线强化学习相比，OPD 不只依赖任务结束后的稀疏奖励，而是在每个 Token 或动作位置获得教师的稠密评价。这使训练能够集中处理学生“真正会犯的错”，而不是重复学习教师已经熟练覆盖的状态。
 
-设学生策略为$\pi\_\theta$，教师策略为$\pi\_T$，学生在前缀$s\_t=x\_{<t}$上采样动作或 Token$a\_t$。OPD 可最小化学生到教师的反向 KL：
+设学生策略为$\pi_\theta$，教师策略为$\pi_T$，学生在前缀$s_t=x_{<t}$上采样动作或 Token$a_t$。OPD 可最小化学生到教师的反向 KL：
 
-$\mathcal{L}\_{\mathrm{OPD}} = \mathbb{E}\_{\tau\sim\pi\_\theta} \left\[ \sum\_t D\_{\mathrm{KL}} \left( \pi\_\theta(\cdot\mid s\_t) \,\|\, \pi\_T(\cdot\mid s\_t) \right) \right\].$
+$\mathcal{L}_{\mathrm{OPD}} = \mathbb{E}_{\tau\sim\pi_\theta} \left[ \sum_t D_{\mathrm{KL}} \left( \pi_\theta(\cdot\mid s_t) \,\|\, \pi_T(\cdot\mid s_t) \right) \right].$
 
 对学生已采样的 Token，可用下面的单样本量估计给定状态下的局部 KL 差异：
 
-$\hat d\_t = \log \pi\_\theta(a\_t\mid s\_t) - \log \pi\_T(a\_t\mid s\_t).$
+$\hat d_t = \log \pi_\theta(a_t\mid s_t) - \log \pi_T(a_t\mid s_t).$
 
 该量是目标函数的蒙特卡洛估计项，并不等同于完整训练梯度；实际优化仍需结合策略梯度或等价的梯度估计方法。这意味着训练系统不一定需要保存教师的完整 logits。教师可以在 teacher forcing 下对学生已生成的序列打分，只返回每个已采样 Token 的归一化 log-prob；但教师服务仍需支持对给定序列计算概率，只有文本生成接口而没有 log-prob 能力时无法直接采用该方案。不同 tokenizer 之间如何稳定对齐，也需要单独验证。
 
@@ -632,27 +632,27 @@ _图为机制示意，不是跨模型、跨任务可复用的实测曲线。Thin
 
 “单位成功任务成本”应按所有任务的实际总成本除以成功任务数定义：
 
-$C\_{\mathrm{success}} = \frac{ \sum\_{i=1}^{N} \sum\_{a=1}^{A\_i} \left( C\_{\mathrm{student}} +C\_{\mathrm{teacher}} +C\_{\mathrm{verifier}} +C\_{\mathrm{tool}} +C\_{\mathrm{runtime}} \right)\_{i,a} }{ \sum\_{i=1}^{N}\mathbf{1}(\mathrm{task}\_i\;\mathrm{success}) }.$
+$C_{\mathrm{success}} = \frac{ \sum_{i=1}^{N} \sum_{a=1}^{A_i} \left( C_{\mathrm{student}} +C_{\mathrm{teacher}} +C_{\mathrm{verifier}} +C_{\mathrm{tool}} +C_{\mathrm{runtime}} \right)_{i,a} }{ \sum_{i=1}^{N}\mathbf{1}(\mathrm{task}_i\;\mathrm{success}) }.$
 
-其中，$A\_i$表示任务$i$实际发生的全部尝试，因而重试成本已经通过对各次尝试求和计入，无需另设一个可能重复计费的$C{\mathrm{retry}}$。教师兜底、验证器、工具服务和编排运行时都应按真实调用路径计入。只有当$\mathbb{E}\[C{\mathrm{task}}\]$已经完整包含这些条件成本时，才能简写为：
+其中，$A_i$表示任务$i$实际发生的全部尝试，因而重试成本已经通过对各次尝试求和计入，无需另设一个可能重复计费的$C_{\mathrm{retry}}$。教师兜底、验证器、工具服务和编排运行时都应按真实调用路径计入。只有当$\mathbb{E}[C_{\mathrm{task}}]$已经完整包含这些条件成本时，才能简写为：
 
-$C\_{\mathrm{success}} = \frac{\mathbb{E}\[C\_{\mathrm{task}}\]}{P(\mathrm{success})}.$
+$C_{\mathrm{success}} = \frac{\mathbb{E}[C_{\mathrm{task}}]}{P(\mathrm{success})}.$
 
 因此，“单次推理成本 × 平均重试次数 ÷ 成功率”只能作为极简近似。它默认每次尝试成本相同、失败与成功路径长度相同，并忽略工具调用与教师兜底；在多模型、多工具 Agent 中通常不成立。
 
 质量保留可以用学生相对教师的成功率表示：
 
-$R\_Q=\frac{P\_{\mathrm{success,student}}}{P\_{\mathrm{success,teacher}}}.$
+$R_Q=\frac{P_{\mathrm{success,student}}}{P_{\mathrm{success,teacher}}}.$
 
-但部署决策不应只设一个平均$R\_Q$阈值。对于高风险任务，应分别设置安全违规率、不可逆错误率和教师兜底召回率等门槛。若学生在低风险高频任务上达到质量要求，而在长程、开放域或高风险任务上不稳定，可以采用路由或级联：学生先执行，置信度、规则校验或多样本一致性不足时调用教师。
+但部署决策不应只设一个平均$R_Q$阈值。对于高风险任务，应分别设置安全违规率、不可逆错误率和教师兜底召回率等门槛。若学生在低风险高频任务上达到质量要求，而在长程、开放域或高风险任务上不稳定，可以采用路由或级联：学生先执行，置信度、规则校验或多样本一致性不足时调用教师。
 
 推理期蒸馏研究展示了这种级联思路：学生多次采样结果一致时直接执行，否则调用教师。收益可以来自“减少教师调用”，而不一定要求一次训练后完全替代教师。
 
 Prodinit 的语音 AI 案例称，通过将大部分流量从 GPT-4.1 迁移到微调后的 GPT-4o-mini，并保留约 10% 教师流量，推理成本估算下降约 70%。该案例提供了灰度发布和持续监控的实践参考，但质量、时延、重试和运维成本缺少可审计的完整数据，应视为厂商案例，而不是普适收益基准。
 
-最终 ROI 还要加入一次性投入。设数据构建、训练、评测、部署与迁移的固定投入为$F$，新旧方案每个原始任务的全路径期望成本分别为$\bar C{\mathrm{new}}$_和_ $\bar C{\mathrm{old}}$，若质量与业务价值近似不变，则盈亏平衡任务量为：
+最终 ROI 还要加入一次性投入。设数据构建、训练、评测、部署与迁移的固定投入为$F$，新旧方案每个原始任务的全路径期望成本分别为$\bar C_{\mathrm{new}}$_和_ $\bar C_{\mathrm{old}}$，若质量与业务价值近似不变，则盈亏平衡任务量为：
 
-$N^\* = \frac{F}{\bar C\_{\mathrm{old}}-\bar C\_{\mathrm{new}}}.$
+$N^{*} = \frac{F}{\bar C_{\mathrm{old}}-\bar C_{\mathrm{new}}}.$
 
 若两种方案成功率不同，则应先把成功任务带来的价值和失败损失纳入单任务净收益。设成功价值为$V$、失败损失为$L$、成功率为$p$，单任务净收益为：
 
@@ -660,9 +660,9 @@ $g=pV-(1-p)L-\bar C.$
 
 此时盈亏平衡任务量应写为：
 
-$N^\*=\frac{F}{g\_{\mathrm{new}}-g\_{\mathrm{old}}}.$
+$N^{*}=\frac{F}{g_{\mathrm{new}}-g_{\mathrm{old}}}.$
 
-上述计算要求$F$、$V$、$L$与各类成本使用同一价值单位，且$g{\mathrm{new}}-g{\mathrm{old}}>0$；若新方案的单任务净收益不高于旧方案，就不存在有限的正向盈亏平衡点。这一表达能够避免“成本下降但失败损失上升”的伪收益。对仍需教师兜底的系统，应把兜底看作目标架构的一部分，而不是蒸馏失败的例外。只要路由准确、兜底比例可控，并且单位成功任务成本与端到端时延优于原方案，部分替代同样可以形成可验证的商业价值。
+上述计算要求$F$、$V$、$L$与各类成本使用同一价值单位，且$g_{\mathrm{new}}-g_{\mathrm{old}}>0$；若新方案的单任务净收益不高于旧方案，就不存在有限的正向盈亏平衡点。这一表达能够避免“成本下降但失败损失上升”的伪收益。对仍需教师兜底的系统，应把兜底看作目标架构的一部分，而不是蒸馏失败的例外。只要路由准确、兜底比例可控，并且单位成功任务成本与端到端时延优于原方案，部分替代同样可以形成可验证的商业价值。
 
 ### 17.4.6 工程实现：从数据管线到线上灰度
 
