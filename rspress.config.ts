@@ -72,6 +72,7 @@ export default defineConfig({
         activeMatch: '^(?:/ai/|/ai/)',
         items: [
           { text: 'AI Agent Handbook', link: '/ai/agent-handbook/', activeMatch: '^/ai/agent-handbook/' },
+          { text: 'Agent 开发者学习路线', link: '/ai/agent-roadmap/', activeMatch: '^/ai/agent-roadmap/' },
           { text: 'AI Native 研发范式实践手册', link: '/ai/native-handbook/', activeMatch: '^/ai/native-handbook/' },
           { text: '大模型入门', link: '/ai/llm/llm-study/part1', activeMatch: '^(?:/ai/llm/llm-study/part1|/ai/llm/llm-study/part1)(\\.html)?$' },
           { text: 'chatGLM 实践', link: '/ai/llm/chatglm/part1', activeMatch: '^(?:/ai/llm/chatglm/part1|/ai/llm/chatglm/part1)(\\.html)?$' },
@@ -165,6 +166,14 @@ export default defineConfig({
         {
           text: 'AI Agent Handbook',
           items: getHandbookSidebar()
+        }
+      ],
+      '/ai/agent-roadmap/': [
+        {
+          text: 'Agent 开发者学习路线',
+          items: [
+            { text: '路线总览（8 项 · 4 阶段 · 12 仓库）', link: '/ai/agent-roadmap/' }
+          ]
         }
       ],
       '/ai/native-handbook/': [
