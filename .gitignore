@@ -3,6 +3,10 @@
 *.local
 *.log*
 
+# Scratch
+.tmp-*
+.tmp-*/
+
 # Dist
 node_modules
 dist/

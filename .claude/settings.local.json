@@ -28,7 +28,8 @@
       "Bash(.venv/Scripts/pip install *)",
       "mcp__open-websearch__search",
       "Bash(git add *)",
-      "Bash(git commit *)"
+      "Bash(git commit *)",
+      "mcp__open-websearch__fetchGithubReadme"
     ]
   },
   "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
